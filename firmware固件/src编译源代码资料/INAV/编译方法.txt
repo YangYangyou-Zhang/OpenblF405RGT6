@@ -24,6 +24,11 @@ mkdir -p build && cd build
 cmake -GNinja ..
 ninja OpenblF405RGT6
 
+# 注意：修改 target.h（比如开关 USE_SDCARD/USE_VCP 等）后，必须重新执行一次
+# cmake -GNinja ..。CMake 只在配置阶段解析 target.h 来决定是否把 SD/afatfs
+# 等源文件加入构建，否则链接会报 undefined reference。
+# 本 target 已启用 SPI2 microSD（CS=PC1）黑匣子，默认黑匣子设备为 SD 卡。
+
 # 产物
 # build/inav_9.0.1_OpenblF405RGT6.hex
 
