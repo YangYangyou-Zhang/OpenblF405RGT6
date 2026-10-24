@@ -1,25 +1,33 @@
-# 更新系统并安装必要工具
-sudo apt-get update && sudo apt-get upgrade
-sudo apt-get install git make ruby cmake gcc-arm-none-eabi
+# INAV 9.0.1 编译方法（OpenblF405RGT6）
 
-# 克隆 iNav 源代码
+# 依赖：arm-none-eabi-gcc 13.2.1（INAV 9.0.1 强制校验该版本）、ruby、cmake、ninja、python3 + PyYAML
+sudo apt-get update
+sudo apt-get install git cmake ninja-build ruby python3 python3-yaml gcc-arm-none-eabi
+
+# 1. 克隆源码并切换到 9.0.1
 git clone https://github.com/iNavFlight/inav.git
 cd inav
+git checkout 9.0.1
 
-# 创建构建目录并初始化 CMake
-mkdir build && cd build
-cmake
+# 2. 放入板级 target
+cp -r OpenblF405RGT6 src/main/target/
 
-# 把OpenblF405RGT6文件夹放到~/inav/src/main/target/下。
+# 3. 应用 MAX7456 补丁（必须）
+#    patches/drivers/* -> src/main/drivers/
+#    patches/io/*      -> src/main/io/
+#    作用：RGT6 板上预留了 AT7456E 焊盘但通常未焊接，
+#    原版驱动会死循环卡在 OSD 初始化；补丁探测不到芯片时跳过 OSD。
+#    详见 patches/README.md。
 
-# 编译固件
-cd ~/inav
-# 1. 创建构建目录
-mkdir -p build
-# 2. 运行 CMake 配置
-cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-arm-none-eabi.cmake
-# 3. 编译你的目标（-j4 以4个cpu线程编译）
-cmake --build build --target OpenblF405RGT6 -j4
+# 4. 配置并编译（INAV 9.x 是 CMake + Ninja，cmake 要在 build 目录内执行）
+mkdir -p build && cd build
+cmake -GNinja ..
+ninja OpenblF405RGT6
 
-# 查看固件
-# 一般在~/inav/build目录下
+# 产物
+# build/inav_9.0.1_OpenblF405RGT6.hex
+
+# 烧录
+# DFU 或 ST-Link 直接写入 0x08000000，建议先全片擦除。
+# 注意：本板没有板载 flash/SD，无法使用 INAV bootloader；
+#       构建 _bl / _for_bl / _with_bl 会报 "No storage backend available"。
