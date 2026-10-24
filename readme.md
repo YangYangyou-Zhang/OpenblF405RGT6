@@ -2,10 +2,12 @@
 icm42605/42688p（mpu6500）加速度计，SPL06（bmp280）气压计，12组PWM输出（支持dshut）。
 目前已编译和兼容APM、INAV、BF、px4平台代码迁移工作进行中。
 考虑到市面上大部分F405固件因为flash阉割功能，本飞控APM固件已支持空速管，光流计（包含测距仪），板载计算机外部激光雷达或视觉定位。
+BF固件已加入SPL06气压计驱动，并支持BMP280按0x76/0x77两个地址自动识别；相关补丁见 firmware固件/src编译源代码资料/BF/patches/。
 It includes a 5v-dcdc (bec), a DJI high-definition image transmission (expandable to 4G data transmission) direct plug-in port, SBUS interface, ELRS receiver interface, and GPS interface,
 ICM42605/42688P (MPU6500) accelerometer, SPL06 (BMP280) barometer, 12 sets of PWM outputs (supporting DSHUT).
 Currently, it has been compiled and is compatible with APM, INAV, BF, PX4 platform.
 Considering that most F405 firmware on the market has been disabled of its flash function, our flight control APM firmware now supports airspeed tubes, optical flow meters (including rangefinders), and external lidar or visual positioning for on-board computers.
+The Betaflight firmware now includes an SPL06 barometer driver and auto-detects BMP280 at both 0x76 and 0x77; see firmware固件/src编译源代码资料/BF/patches/.
 
 请注意，此飞控的PX4功能由于F405芯片组的flash空间问题进行了阉割，导致此飞控的PX4功能仅可用于探索性研究。bootloader与APM共用
 Please note that the PX4 functionality of this flight control using the F405 chip group's flash space has been阉ced, so this flight control's PX4 functionality is only suitable for exploratory research.The bootloader and APM share the same firmware.

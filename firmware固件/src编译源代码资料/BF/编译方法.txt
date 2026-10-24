@@ -1,26 +1,32 @@
-# 更新软件包列表并升级系统
-sudo apt update && sudo apt upgrade
+# Betaflight 4.5.3 编译方法（OpenblF405RGT6）
 
-# 安装基础编译工具
-# 你需要安装git（用于克隆代码）、make（用于构建）、clang（部分测试需要）和python等。
-sudo apt -y install build-essential git curl clang-18 python3 python-is-python3
-
-# 克隆Betaflight源代码
+# 1. 克隆源码并切换到稳定版 4.5.3
 git clone https://github.com/betaflight/betaflight.git
-
-# 进入源代码目录
 cd betaflight
-
-# 切换到稳定版本（例如4.5.3）
 git checkout 4.5.3
 
-# 这个命令会自动下载并安装所需的工具链
+# 2. 应用气压计补丁（必须）
+#    将 patches/ 目录下的文件按相同相对路径覆盖到 src/main/ 下：
+#      patches/drivers/barometer/* -> src/main/drivers/barometer/
+#      patches/sensors/*           -> src/main/sensors/
+#      patches/cli/settings.c      -> src/main/cli/
+#    说明见 patches/README.md。
+#    作用：BMP280 支持 0x77 地址；新增 SPL06-001 驱动（原版 Betaflight 没有）。
+
+# 3. 放入板级配置
+mkdir -p src/config/configs
+cp -r OpenblF405RGT6 src/config/configs/
+# 注意：4.5.3 不需要执行 make configs（那会去 GitHub 克隆 betaflight/config 仓库）。
+
+# 4. 准备 ARM 工具链
+#    官方要求 GCC 10.3.1，可执行：
 make arm_sdk_install
+#    如果已有 10.x 工具链，可以直接指定并覆盖版本检查，例如：
+# make OpenblF405RGT6 ARM_SDK_DIR=$HOME/gcc-arm-none-eabi-10-2020-q4-major GCC_REQUIRED_VERSION=10.2.1 -j32
 
-# 在首次编译或切换分支后，运行此命令来生成所有目标板的默认配置。
-make configs
+# 5. 编译
+make OpenblF405RGT6 -j32
 
-# 把OpenblF405RGT6文件夹放到~/betaflight/src/config/configs目录下，随后编译OpenblF405RGT6固件
-make config OpenblF405RGT6
-
-# 在~/betaflight/obj查找编译好的固件betaflight_4.5.3_STM32F405_OpenblF405RGT6.hex
+# 产物
+# obj/betaflight_4.5.3_STM32F405_OpenblF405RGT6.hex
+# 烧录时按 hex 内地址写入（0x08000000），建议全片擦除后再烧。

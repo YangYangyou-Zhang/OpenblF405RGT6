@@ -1,26 +1,28 @@
-# Update package list and upgrade system
-sudo apt update && sudo apt upgrade
+# Build Betaflight 4.5.3 for OpenblF405RGT6
 
-# Install basic compilation tools
-# You need to install git (for cloning code), make (for building), clang (required for some tests), python, etc.
-sudo apt -y install build-essential git curl clang-18 python3 python-is-python3
-
-# Clone Betaflight source code
+# 1. Clone the source and check out the stable release
 git clone https://github.com/betaflight/betaflight.git
-
-# Enter the source code directory
 cd betaflight
-
-# Switch to a stable version (e.g. 4.5.3)
 git checkout 4.5.3
 
-# This command will automatically download and install the required toolchain
+# 2. Apply the barometer patches (required)
+#    Copy the files from patches/ into src/main/ using the same relative paths.
+#    See patches/README.md for details.
+#    These add SPL06-001 support (not present upstream) and let BMP280 probe 0x77.
+
+# 3. Add the board config
+mkdir -p src/config/configs
+cp -r OpenblF405RGT6 src/config/configs/
+# Note: 'make configs' is not needed with 4.5.3 when the config is provided locally.
+
+# 4. ARM toolchain
+#    The official toolchain is GCC 10.3.1:
 make arm_sdk_install
+#    Or reuse an existing 10.x toolchain and override the version check:
+# make OpenblF405RGT6 ARM_SDK_DIR=$HOME/gcc-arm-none-eabi-10-2020-q4-major GCC_REQUIRED_VERSION=10.2.1 -j32
 
-# After the first compilation or switching to a new branch, run this command to generate the default configuration for all target boards.
-make configs
+# 5. Build
+make OpenblF405RGT6 -j32
 
-# Place the OpenblF405RGT6 folder into the ~/betaflight/src/config/configs directory, and then compile the OpenblF405RGT6 firmware
-make config OpenblF405RGT6
-
-# Find the compiled firmware betaflight_4.5.3_STM32F405_OpenblF405RGT6.hex in ~/betaflight/obj
+# Output
+# obj/betaflight_4.5.3_STM32F405_OpenblF405RGT6.hex
