@@ -35,6 +35,9 @@
 #define USE_BARO_BMP280
 #define USE_BARO_SPL06
 #define USE_MAX7456
+#define USE_SDCARD
+#define USE_SDCARD_SPI
+#define SDCARD_SPI_INSTANCE  SPI2
 #define USE_FLASH
 #define USE_FLASH_M25P16
 
@@ -116,7 +119,7 @@
 #define PINIO1_BOX 40
 #define PINIO2_BOX 41
 #define SYSTEM_HSE_MHZ                  8
-#define DEFAULT_BLACKBOX_DEVICE         BLACKBOX_DEVICE_FLASH
+#define DEFAULT_BLACKBOX_DEVICE         BLACKBOX_DEVICE_SDCARD
 #define MAX7456_SPI_INSTANCE            SPI1
 #define FLASH_SPI_INSTANCE              SPI2
 
