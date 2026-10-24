@@ -25,6 +25,12 @@ mkdir -p build && cd build
 cmake -GNinja ..
 ninja OpenblF405RGT6
 
+# Note: after changing target.h (for example enabling/disabling USE_SDCARD or
+# USE_VCP), re-run "cmake -GNinja ..". CMake parses target.h at configure time
+# to decide whether to add sources such as SD/afatfs; otherwise linking fails
+# with undefined references.
+# This target enables the SPI2 microSD blackbox (CS = PC1) by default.
+
 # Output
 # build/inav_9.0.1_OpenblF405RGT6.hex
 
