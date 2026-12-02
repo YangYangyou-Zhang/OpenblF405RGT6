@@ -13,6 +13,24 @@ The Betaflight firmware now includes an SPL06 barometer driver and auto-detects 
 Betaflight firmware now supports microSD blackbox logging (SPI2, FAT32; the default blackbox device is the SD card; insert the card before power-up as there is no card-detect pin).
 INAV firmware also supports microSD blackbox logging (SPI2, FAT32; the default blackbox device is the SD card).
 
+## 固件下载 / Firmware downloads
+
+编译好的固件不存放在 git 仓库中，全部作为 Release 附件发布，克隆本仓库只包含源码。
+Compiled firmware is not stored in git; every build is published as a release asset, so cloning this repository fetches sources only.
+
+- GitHub：<https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases>
+- Gitee：<https://gitee.com/zhangyangyangyou/OpenblF405RGT6/releases>
+
+| 标签 / Tag | 内容 / Contents |
+|---|---|
+| `apm-4.7.0` | ArduPilot 4.7.0，标准版与 bdshot 版两套（Copter / Plane / Sub / AntennaTracker、bootloader） |
+| `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex / target hex |
+| `inav-9.0.1` | INAV 9.0.1 目标 hex / target hex |
+| `px4-f4bl` | PX4 bootloader（与 APM 共用）/ PX4 bootloader (shared with APM) |
+
+各版本的烧录说明与校验清单见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
+Per-version flash notes and checksums: [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
+
 请注意，此飞控的PX4功能由于F405芯片组的flash空间问题进行了阉割，导致此飞控的PX4功能仅可用于探索性研究。bootloader与APM共用
 Please note that the PX4 functionality of this flight control using the F405 chip group's flash space has been阉ced, so this flight control's PX4 functionality is only suitable for exploratory research.The bootloader and APM share the same firmware.
 
