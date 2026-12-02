@@ -26,7 +26,7 @@ Compiled firmware is not stored in git; every build is published as a release as
 | `apm-4.7.0` | ArduPilot 4.7.0，标准版与 bdshot 版两套（Copter / Plane / Sub / AntennaTracker、bootloader） |
 | `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex / target hex |
 | `inav-9.0.1` | INAV 9.0.1 目标 hex / target hex |
-| `px4-f4bl` | PX4 bootloader（与 APM 共用）/ PX4 bootloader (shared with APM) |
+| `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader |
 
 各版本的烧录说明与校验清单见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
 Per-version flash notes and checksums: [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
