@@ -215,6 +215,8 @@ F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 约 174 KB）。在"四轴机型
 - 去掉 `BOARD_ENABLE_LOG_HISTORY`（4.1 KB）与 `CONFIG_FS_PROCFS_MAX_TASKS` 128→32（约 2.3 KB）
 - `CONFIG_SYSTEMCMDS_HIST` 未编入
 
+> **注意：双 MAVLink 链路会导致内存占用过大，无法校准传感器。** 两路同时开启后堆余量很低，加速度计/陀螺仪/罗盘校准、MAVFTP 传输、全参数表下载都可能因分配不到内存而失败。校准前先临时把 `MAV_1_CONFIG` 设为 0 并重启，校准完成后再设回 102 重启。
+
 > 两路 Normal 模式、或再增加模块/日志缓冲时，会重新触发 `RAM usage too high` 预检（阈值 `COM_RAM_MAX=95%`，超过会阻止解锁）。
 
 ## 已知限制

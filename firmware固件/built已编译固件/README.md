@@ -86,6 +86,23 @@ Notes / 注意：
 - TELEM2 default baud is `SER_TEL2_BAUD=921600`; set it to match your telemetry radio (e.g. 57600).
   TELEM2 默认波特率 `SER_TEL2_BAUD=921600`，接数传电台时按电台实际波特率修改。
 
+## Known issues / 已知问题
+
+- **Dual MAVLink links leave very little free heap.** With both links enabled (USB + UART, both in `minimal` mode) the F405 heap is close to full. Sensor calibration (accelerometer / gyroscope / compass) may then fail: the calibration code cannot allocate memory, and the procedure appears unresponsive or aborts. The same applies to MAVFTP file transfers and full parameter downloads (`ENOMEM`).
+  **双 MAVLink 链路会导致内存占用过大，无法校准传感器。** 两路同时开启（USB + UART，均 minimal）时 F405 堆余量很低，加速度计/陀螺仪/罗盘校准可能因分配不到内存而失败（表现为校准无响应或中断）；MAVFTP 文件传输、全参数表下载也可能报 `ENOMEM`。
+
+  **Workaround / 规避方法**: temporarily disable the second link before calibrating, then re-enable it afterwards.
+  校准前先临时关闭第二路 MAVLink，校准完成后再恢复：
+
+  ```
+  MAV_1_CONFIG = 0     # disable the UART MAVLink instance, reboot
+  ... calibrate sensors in QGC ...
+  MAV_1_CONFIG = 102   # restore the UART link on TELEM2, reboot
+  ```
+
+- After a full-chip flash the first boot performs a parameter-version migration; airframe/board defaults may look unapplied — reboot once.
+  整片烧录后的第一次启动会走参数迁移，机型/板级默认值看起来没生效——重启一次即可。
+
 ## Release history / 历史发行版
 
 Older releases remain available as release assets:
