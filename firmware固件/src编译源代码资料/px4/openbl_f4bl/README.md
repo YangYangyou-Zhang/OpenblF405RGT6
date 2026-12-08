@@ -7,7 +7,7 @@
 ## 硬件平台
 
 - **MCU**: STM32F405RGT6（Cortex-M4F, 168 MHz, 1 MB Flash, 128 KB SRAM + 64 KB CCM）
-- **IMU**: ICM42605 / ICM42688P（SPI1 CS=PA4，ROTATION_NONE）/ MPU6000、MPU6500（SPI1 CS=PA4，ROTATION_ROLL_180），启动时按 `mpu6500 → mpu6000 → icm42688p → icm42605` 顺序探测
+- **IMU**: ICM42605 / ICM42688P（SPI1 CS=PA4，`ROTATION_YAW_270`）/ MPU6000、MPU6500（SPI1 CS=PA4，`ROTATION_ROLL_180_YAW_270`），启动时按 `mpu6500 → mpu6000 → icm42688p → icm42605` 顺序探测；Yaw270 已折算进驱动旋转（飞控安装方向），`SENS_BOARD_ROT` 保持默认 0
 - **气压计**: BMP280 / SPL06（I2C1 PB8/PB7，地址 0x76 与 0x77 依次探测）
 - **磁力计**: 无板载，I2C1 外部探测 HMC5883、QMC5883L、QMC5883P、LIS3MDL
 - **OSD**: AT7456E（SPI1，CS=PB12）
@@ -161,7 +161,7 @@ STM32_Programmer_CLI -c port=usb1 -w openbl_f4bl_default.bin 0x08010000
 | `default.px4board` | 模块/驱动/串口映射、SD 参数文件 |
 | `firmware.prototype` | 固件元数据（board_id=18880，image_maxsize=983040） |
 | `init/rc.board_defaults` | 默认参数（BAT1、ATT_EN、SYS_HAS_MAG、CBRK_SUPPLY_CHK） |
-| `init/rc.board_sensors` | 传感器探测顺序（IMU、BMP280/SPL06、四类外部磁力计） |
+| `init/rc.board_sensors` | 传感器探测顺序（IMU 旋转含 Yaw270 安装补偿、BMP280/SPL06、四类外部磁力计） |
 | `init/rc.board_extras` | OSD 启动脚本 |
 | `init/rc.board_airframes` | ROMFS 机型白名单 |
 | `src/board_config.h` | GPIO/ADC/PWM/LED/蜂鸣器/HRT 定义，12 路 PWM |

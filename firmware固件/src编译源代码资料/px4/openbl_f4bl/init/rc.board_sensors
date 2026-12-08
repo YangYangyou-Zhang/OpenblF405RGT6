@@ -5,14 +5,15 @@
 
 board_adc start
 
-# IMU variants: MPU6500/MPU6000 (roll 180), ICM42688P/ICM42605 (rotation 0)
-if ! mpu6500 -R 8 -s start
+# IMU variants: sensor frame = chip rotation + Yaw270 mounting correction
+# MPU6500/MPU6000: ROLL_180_YAW_270 (14); ICM42688P/ICM42605: YAW_270 (6)
+if ! mpu6500 -R 14 -s start
 then
-	if ! mpu6000 -R 8 -s start
+	if ! mpu6000 -R 14 -s start
 	then
-		if ! icm42688p -R 0 -s start
+		if ! icm42688p -R 6 -s start
 		then
-			icm42605 -R 0 -s start
+			icm42605 -R 6 -s start
 		fi
 	fi
 fi

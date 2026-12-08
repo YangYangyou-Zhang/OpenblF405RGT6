@@ -16,9 +16,9 @@ Current PX4 firmware for OpenblF405RGT6, with the shared bootloader, ready-to-fl
 SHA-256:
 
 ```
-c3a570daa9d360bcdf07825ac17b6eb7280ddf183467f09ff49088ef418f50c0  px4-f4bl/openbl_f4bl_default.bin
-052ab0ff9d48652478f92202682670245549c644c3882dbb8a279634050ceb91  px4-f4bl/openbl_f4bl_default.hex
-ca927cc4d54d8b31066891ef2ee65c96f7cefb1230c4d798663ae3a1b6e77578  px4-f4bl/openbl_f4bl_default.px4
+d602a0c7677d8cece395490e7bd9318a7cd7d8207b76b20c6209a108b1bd2658  px4-f4bl/openbl_f4bl_default.bin
+894e0d690e2e42ae6f9487e200c026b670c484c213446d1dbc118025f6015041  px4-f4bl/openbl_f4bl_default.hex
+26272fbf0f63c68e8f03c7ecac8acad8f1420b29b85fc2f9f3e4957d7d1630a1  px4-f4bl/openbl_f4bl_default.px4
 b58e2395c75cda69a7200fe7f56bb36d4c5505ff44269aebcdf2cbe0be1a86be  px4-f4bl/bootloader/openbl_f405_bootloader.bin
 32988cccdb90698c2f94df43ebcbb04cf9f6e3851a804ce847197eb062114e40  px4-f4bl/bootloader/openbl_f405_bootloader.hex
 ```
