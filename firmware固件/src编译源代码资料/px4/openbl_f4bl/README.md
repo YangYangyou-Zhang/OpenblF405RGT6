@@ -44,6 +44,9 @@ NuttX 关闭了串口重排序（`CONFIG_STM32_SERIAL_DISABLE_REORDERING=y`）�
 - USB 虚拟串口随固件自动启动，QGroundControl 插 USB 即可连接。
 - 不使用 PPM：PA3 归 USART2 RX，原来的 TIM9_CH2 PPM 输入已移除。
 
+- **本板有效的串口功能码只有 7 个**：`0`=关闭、`101`=TELEM1(ttyS0)、`102`=TELEM2(ttyS2)、`103`=TELEM3(ttyS3)、`104`=TELEM4(ttyS5)、`201`=GPS1(ttyS4)、`300`=RC(ttyS1)。QGC 的串口下拉框可能显示更多通用选项（如 TELEM5–8、WiFi/Ethernet 等），那是 QGC 面向所有 PX4 板卡的公共列表；本固件没有网络协议栈与对应硬件，选这些值不会生效，请只使用上述 7 个。
+
+
 ## PWM 输出
 
 12 路 DShot/PWM 输出（本版本为 **PWM/OneShot 输出，不含 DShot/BDShot 驱动**）：
