@@ -1,0 +1,13 @@
+# Airframes included in the ROMFS image (keeps the 960 KB app partition small).
+# Add additional airframe files here if you need them; the FW/VTOL airframes
+# require the corresponding modules to be enabled in default.px4board.
+
+# Generic multirotor frames
+4001_quad_x
+4014_s500
+5001_quad_+
+6001_hexa_x
+7001_hexa_+
+8001_octo_x
+9001_octo_+
+14001_generic_mc_with_tilt

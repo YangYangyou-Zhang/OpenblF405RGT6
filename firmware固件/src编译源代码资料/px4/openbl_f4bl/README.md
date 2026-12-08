@@ -1,39 +1,116 @@
 # openbl_f4bl — PX4 固件编译说明
 
+基于 PX4-Autopilot v1.17.0-alpha1，适配 OpenblF405RGT6（F405 飞控）的板级移植。
+应用分区 960 KB，已编入多旋翼完整飞行栈（EKF2、姿态/位置/速率控制、Navigator、MAVLink、日志、OSD、蜂鸣器、12 路 PWM、6 路串口）。
+当前构建：**980,688 B / 983,040 B（99.76%），剩余 2,352 B**。
+
 ## 硬件平台
-- **MCU**: STM32F405RGT6 (Cortex-M4, 168MHz, 1024KB Flash)
-- **IMU**: MPU6500 (SPI1, CS=PA4, ROTATION_ROLL_180)
-- **气压计**: BMP280 / SPL06 (I2C1, PB8/PB7)
-- **OSD**: AT7456E (SPI1, CS=PB12)
-- **LED**: PA14 (蓝), PA13 (绿)
+
+- **MCU**: STM32F405RGT6（Cortex-M4F, 168 MHz, 1 MB Flash, 128 KB SRAM + 64 KB CCM）
+- **IMU**: ICM42605 / ICM42688P（SPI1 CS=PA4，ROTATION_NONE）/ MPU6000、MPU6500（SPI1 CS=PA4，ROTATION_ROLL_180），启动时按 `mpu6500 → mpu6000 → icm42688p → icm42605` 顺序探测
+- **气压计**: BMP280 / SPL06（I2C1 PB8/PB7，地址 0x76 与 0x77 依次探测）
+- **磁力计**: 无板载，I2C1 外部探测 HMC5883、QMC5883L、QMC5883P、LIS3MDL
+- **OSD**: AT7456E（SPI1，CS=PB12）
+- **microSD**: SPI2，CS=PC1（FAT32；参数、日志、任务都存放在卡上）
+- **蜂鸣器**: PB9（TIM11_CH1）
+- **LED**: PA14 蓝色（ACT）、PA13 绿色（B/E），低电平点亮
+- **ADC**: PC4 电池电压（ch14）、PC5 电流（ch15）、PB0 RSSI（ch8）、PC0 空速（ch10）
+- **USB**: OTG FS（CDC ACM 虚拟串口 "openblF405"，自动启动 MAVLink）
 
 ## Flash 布局
 
-| 区域 | 起始地址 | 大小 |
-|------|----------|------|
-| Bootloader | `0x08000000` | 64KB (APM bootloader, ~16KB 实际) |
-| 参数存储 | `0x08004000` | 16KB |
-| 固件 | `0x08010000` | 960KB |
+| 区域 | 起始地址 | 大小 | 说明 |
+|------|----------|------|------|
+| Bootloader | `0x08000000` | 64 KB | 与 ArduPilot 共用的引导程序（板号 18880，magic `OPENBLF405`） |
+| 参数扇区 | `0x08004000` | 16 KB | 引导程序保留区；PX4 固件不使用（参数已移到 SD 卡） |
+| 固件 | `0x08010000` | 960 KB = 983,040 B | 当前构建占用 980,688 B |
+
+## 串口映射
+
+NuttX 关闭了串口重排序（`CONFIG_STM32_SERIAL_DISABLE_REORDERING=y`），ttyS 编号按 USART1→USART6 注册顺序固定：
+
+| 硬件 | 设备 | 默认用途 | 默认参数 | 说明 |
+|------|------|----------|----------|------|
+| USART1 PA9/PA10 | `/dev/ttyS0` | TELEM 1 | `MAV_0_CONFIG=101` | MAVLink 数传 |
+| USART2 PA2/PA3 | `/dev/ttyS1` | RC 输入 | `RC_PORT_CONFIG=300` | SBUS / CRSF / DSM 等串口接收机 |
+| USART3 PC10/PC11 | `/dev/ttyS2` | TELEM 2 | `MAV_x_CONFIG=102` | 由 MAVLink 实例参数选用 |
+| UART4 PA0/PA1 | `/dev/ttyS3` | TELEM 3 | `MAV_x_CONFIG=103` | 由 MAVLink 实例参数选用 |
+| UART5 PC12/PD2 | `/dev/ttyS4` | GPS 1 | `GPS_1_CONFIG=201` | 默认 GPS 口 |
+| USART6 PC6/PC7 | `/dev/ttyS5` | TELEM 4 | `MAV_x_CONFIG=104` | 由 MAVLink 实例参数选用 |
+
+- 六路串口全部启用，默认波特率 57600，收发缓冲 300 B，**六路 RX 均启用 DMA**。
+- 固件提供 3 个 MAVLink 串口实例（`MAV_0/1/2_CONFIG`），加上 USB CDC ACM，可同时运行 USB + 最多 3 路串口遥测。
+- TELEM 2/3/4 不是固定独立的端口参数：把某个 `MAV_x_CONFIG` 设为 102/103/104 即可把该 MAVLink 实例放到对应串口。
+- USB 虚拟串口随固件自动启动，QGroundControl 插 USB 即可连接。
+- 不使用 PPM：PA3 归 USART2 RX，原来的 TIM9_CH2 PPM 输入已移除。
+
+## PWM 输出
+
+12 路 DShot/PWM 输出（本版本为 **PWM/OneShot 输出，不含 DShot/BDShot 驱动**）：
+
+| PWM | 引脚 | 定时器 | 说明 |
+|-----|------|--------|------|
+| 1 | PC9 | TIM8_CH4 | 电机/舵机 |
+| 2 | PC8 | TIM8_CH3 | |
+| 3 | PB15 | TIM1_CH3N | 互补通道，需框架补丁 `patches/io_timer.c` |
+| 4 | PA8 | TIM1_CH1 | |
+| 5 | PB11 | TIM2_CH4 | |
+| 6 | PB10 | TIM2_CH3 | |
+| 7 | PB3 | TIM2_CH2 | |
+| 8 | PA15 | TIM2_CH1 | |
+| 9 | PB14 | TIM12_CH1 | 无 DMA |
+| 10 | PA6 | TIM3_CH1 | |
+| 11 | PB1 | TIM3_CH4 | 与 PWM12 交换顺序，保证同一 TIM3 的通道连续 |
+| 12 | PB6 | TIM4_CH1 | |
+
+- 蜂鸣器占用 TIM11，高分辨率定时器（HRT）使用 TIM5，均与 PWM 不冲突。
+- 若后续需要 DShot：TIM2/TIM3/TIM1/TIM8 的 DMA 映射已在 `timer_config.cpp` 中保留，但 DShot 与 USART3/UART4/USART6 的 RX DMA 共用 DMA 流，需二选一。
+
+## 已编入的飞行资源
+
+- **估计器**: EKF2（与 FMUv2 相同的精简特性集：关闭 AUXVEL、AUX_GLOBAL_POSITION、BARO_COMPENSATION、DRAG_FUSION、EXTERNAL_VISION、GNSS_YAW、SIDESLIP）
+- **控制**: 多旋翼姿态/位置/速率控制、Flight Mode Manager、Control Allocator、Land Detector
+- **任务与安全**: Commander、Navigator、Battery Status、Dataman、RC Update、Manual Control、Load Monitor
+- **链路**: MAVLink（USB + 3 路串口）、GPS 驱动
+- **日志与调试**: Logger（SD 卡）、param/ver/reboot/hardfault_log/tune_control（top/listener/uorb/dmesg 为腾出 Flash 未编入）
+- **传感器驱动**: ICM42605、ICM42688P、MPU6000、MPU6500、BMP280、SPL06、HMC5883、QMC5883L、QMC5883P、LIS3MDL、板载 ADC
+- **外设**: AT7456E OSD、Tone Alarm（PB9）、PWM Out、RC Input、USB CDC ACM
+
+### 内置机型（ROMFS 白名单）
+
+`init/rc.board_airframes` 只打包以下多旋翼机型，以节省 Flash：
+
+| `SYS_AUTOSTART` | 机型 |
+|-----------------|------|
+| 4001 | 四轴 X |
+| 4014 | S500 四轴 |
+| 5001 | 四轴 + |
+| 6001 | 六轴 X |
+| 7001 | 六轴 + |
+| 8001 | 八轴 X |
+| 9001 | 八轴 + |
+| 14001 | 通用多旋翼（带倾转） |
+
+固定翼/垂直起降（FW/VTOL）机型与模块未编入：960 KB 应用分区无法同时容纳多旋翼 + EKF2 + FW/VTOL 完整栈。
+
+## 参数存储（SD 卡）
+
+- `CONFIG_BOARD_PARAM_FILE="/fs/microsd/params"`，启动脚本 `rc.filepaths` 同步设置 `PARAM_FILE`。
+- 参数、日志、任务均位于 microSD（FAT32）。**无 SD 卡时参数只在本次上电有效，重启后恢复默认值**，Logger 也不可用。
+- 首次烧录后建议插卡上电，在 QGC 中完成机架选择与校准后执行一次 `param save`。
+- 原 16 KB 片内参数扇区不再使用，已从固件初始化代码中移除。
 
 ## 编译
 
 ### 1. 部署板级配置
 
-```
+```bash
 cp -r openbl_f4bl /home/<username>/PX4-Autopilot/boards/openbl/f4bl
 ```
 
 ### 2. 应用框架补丁
 
-PX4 框架 `io_timer.c` 需要打补丁以支持 TIM1/TIM8 高级定时器的互补通道 (CHxN) 输出。
-
-文件: `platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c`
-
-补丁文件: `patches/io_timer.c` (完整的修改后文件)
-
-修改内容:
-- 在 `io_timer_channel_init()` 中，CCER 配置后添加互补输出使能 (CCxNE) 和互补极性 (CCxNP) 位
-- 仅对 TIM1 和 TIM8 生效
+PX4 框架 `io_timer.c` 需要打补丁，使 TIM1/TIM8 的互补通道（CHxN，PWM 3 使用 PB15/TIM1_CH3N）能正常输出。
 
 ```bash
 cp patches/io_timer.c /home/<username>/PX4-Autopilot/platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c
@@ -43,22 +120,37 @@ cp patches/io_timer.c /home/<username>/PX4-Autopilot/platforms/nuttx/src/px4/stm
 
 ```bash
 cd /home/<username>/PX4-Autopilot
-make openbl_f4bl_default
+make openbl_f4bl_default -j$(nproc)
 ```
 
 ### 4. 生成 HEX
 
 ```bash
-arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf openbl_f4bl_default.hex
+arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf \
+    openbl_f4bl_default.hex
 ```
 
 ## 产物
 
-| 文件 | 说明 |
-|------|------|
-| `openbl_f4bl_default.bin` | 原始固件 (~888KB) |
-| `openbl_f4bl_default.px4` | PX4 固件包 |
-| `openbl_f4bl_default.hex` | Intel HEX 格式 |
+| 文件 | 大小 | 说明 |
+|------|------|------|
+| `openbl_f4bl_default.bin` | 980,688 B | 原始固件（写入 `0x08010000`） |
+| `openbl_f4bl_default.px4` | 934,637 B | PX4 固件包（QGC 烧录） |
+| `openbl_f4bl_default.hex` | — | Intel HEX（可选） |
+
+`firmware.prototype` 中 `image_maxsize` 为 983,040，超出时链接器与打包步骤都会报错。
+
+## 烧录
+
+```bash
+# 首次 / 整片擦除后：引导程序 + 固件
+STM32_Programmer_CLI -c port=usb1 -w bootloader/openbl_f405_bootloader.bin 0x08000000
+STM32_Programmer_CLI -c port=usb1 -w openbl_f4bl_default.bin 0x08010000
+
+# 已有引导程序：QGC 直接烧录 .px4（USB）
+```
+
+刷写完成后断电重启，让 USB-JTAG/下载模式退出后再连接 QGC。
 
 ## 修改文件清单
 
@@ -66,74 +158,71 @@ arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf 
 
 | 文件 | 说明 |
 |------|------|
-| `default.px4board` | PX4 模块/驱动/串口映射配置 |
-| `firmware.prototype` | 固件元数据 (board_id=18880) |
-| `init/rc.board_defaults` | 默认参数 (BAT, ATT_EN, SYS_HAS_MAG) |
-| `init/rc.board_sensors` | 传感器启动脚本 (MPU6500, BMP280, SPL06) |
+| `default.px4board` | 模块/驱动/串口映射、SD 参数文件 |
+| `firmware.prototype` | 固件元数据（board_id=18880，image_maxsize=983040） |
+| `init/rc.board_defaults` | 默认参数（BAT1、ATT_EN、SYS_HAS_MAG、CBRK_SUPPLY_CHK） |
+| `init/rc.board_sensors` | 传感器探测顺序（IMU、BMP280/SPL06、四类外部磁力计） |
 | `init/rc.board_extras` | OSD 启动脚本 |
-| `src/board_config.h` | GPIO/ADC/PWM/LED 定义, BOARD_NUM_IO_TIMERS=3 |
-| `src/timer_config.cpp` | PWM 定时器映射 (TIM8+TIM1+TIM2, 4 通道) |
-| `src/spi.cpp` | SPI 总线设备声明 (MPU6500, OSD, SD) |
-| `src/i2c.cpp` | I2C1 总线声明 |
-| `src/init.c` | 板级初始化 (SPI, SD, Flash参数, ADC) |
-| `src/led.c` | LED 控制 (PA14/PA13, 低电平有效) |
-| `src/usb.c` | USB VBUS (始终报告在线) |
-| `src/CMakeLists.txt` | 驱动编译定义 |
-| `nuttx-config/include/board.h` | NuttX 时钟/引脚复用 (8MHz→168MHz) |
-| `nuttx-config/include/board_dma_map.h` | DMA 流/通道分配 |
-| `nuttx-config/nsh/defconfig` | NuttX 内核配置 |
-| `nuttx-config/scripts/script.ld` | 链接脚本 (flash: 0x08010000, 960K) |
+| `init/rc.board_airframes` | ROMFS 机型白名单 |
+| `src/board_config.h` | GPIO/ADC/PWM/LED/蜂鸣器/HRT 定义，12 路 PWM |
+| `src/timer_config.cpp` | 12 路 PWM 定时器/引脚映射，6 个定时器 |
+| `src/spi.cpp` | SPI1（ICM42605/ICM42688P/MPU6000/MPU6500/OSD）、SPI2（SD） |
+| `src/i2c.cpp` | I2C1 总线与外部设备 |
+| `src/init.c` | 板级初始化（SPI、SD、ADC；片内参数 Flash 已移除） |
+| `src/led.c` | LED 控制（PA14/PA13，低电平有效） |
+| `src/usb.c` | USB VBUS（始终报告在线） |
+| `src/CMakeLists.txt` | 板级驱动编译定义 |
+| `nuttx-config/include/board.h` | 时钟/引脚复用（8 MHz→168 MHz） |
+| `nuttx-config/include/board_dma_map.h` | DMA 映射 |
+| `nuttx-config/nsh/defconfig` | NuttX 内核配置（6 路串口、全部 RX DMA、USB、FAT、ROMFS） |
+| `nuttx-config/scripts/script.ld` | 链接脚本（flash: 0x08010000，960 KB） |
 
 ### PX4 框架修改
 
 | 文件 | 说明 |
 |------|------|
-| `platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c` | 添加 TIM1/TIM8 互补通道使能 (CCxNE+CCxNP) |
+| `platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c` | 添加 TIM1/TIM8 互补通道使能（CCxNE/CCxNP），补丁见 `patches/io_timer.c` |
 
-### NuttX Kconfig 路径修复 (编译环境相关)
+### NuttX Kconfig 路径修复（编译环境相关）
 
 | 文件 | 说明 |
 |------|------|
 | `platforms/nuttx/NuttX/apps/Kconfig` | 将 `/home/openbl/` 替换为 `/home/<username>/` |
-| `platforms/nuttx/NuttX/apps/*/Kconfig` | 同上 (20 个子目录) |
+| `platforms/nuttx/NuttX/apps/*/Kconfig` | 同上（20 个子目录） |
 
-## PWM 输出
+## 双 MAVLink 链路与内存预算（2026-12 实板验证）
 
-| 通道 | 引脚 | 定时器 | 说明 |
-|------|------|--------|------|
-| 1 | PC9 | TIM8_CH4 | 电机 1 |
-| 2 | PC8 | TIM8_CH3 | 电机 2 |
-| 3 | PB15 | TIM1_CH3N | 电机 3 (互补通道, 需框架补丁) |
-| 4 | PA8 | TIM1_CH1 | 电机 4 |
+F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 约 174 KB）。在"四轴机型 + SD 参数 + 两路 MAVLink"场景下实测：
 
-## 串口映射
+- 两路都用 **Normal** 模式：free 仅约 1 KB，参数子系统被内存饿死（参数读写无响应、重启命令失效）。
+- 两路都用 **minimal** 模式并配合以下裁剪后可用：预检 RAM 告警消失，参数/校准/任务协议正常。
 
-| 硬件 | 设备 | PX4 命名 |
-|------|------|----------|
-| USART2 (PA2/PA3) | ttyS1 | TEL1 |
-| UART5 (PC12/PD2) | ttyS2 | GPS1 |
+关键配置：
 
-## Bootloader
+| 参数 | 值 | 说明 |
+|---|---|---|
+| `MAV_0_CONFIG` | `0` | 关闭 TELEM1 的 MAVLink 实例，腾出约 14 KB |
+| `MAV_1_CONFIG` / `MAV_1_MODE` | `102` / `7` | TELEM2 第二路，minimal 流集 |
+| `USB_MAV_MODE` | `7` | USB 链路也用 minimal |
+| `SYS_USB_AUTO` | `2` | USB MAVLink 自动启动 |
 
-APM bootloader，基于 `hwdef-bl.dat` 编译。与 PX4 协议兼容。
+配套的内存裁剪（已包含在本构建中）：
 
-构建:
-```bash
-cd /home/<username>/ardupilot
-./waf configure --board OpenblF405RGT6 --bootloader
-./waf bootloader
-```
+- `mavlink_receiver.cpp`：接收线程栈余量 2840 → 1536 B
+- `mavlink_main.cpp`：主任务栈 2896 → 2048 B
+- `rcS`：`LOGGER_BUF` 8 → 4 KB（日志写缓冲，解锁时才分配）
+- NuttX：6 路 UART TX 300→128 B、RX 300→256 B；CDCACM RX/TX 600/2000→400/1200 B
+- 去掉 `BOARD_ENABLE_LOG_HISTORY`（4.1 KB）与 `CONFIG_FS_PROCFS_MAX_TASKS` 128→32（约 2.3 KB）
+- `CONFIG_SYSTEMCMDS_HIST` 未编入
 
-预编译 bootloader: `extras/openbl_f405_bootloader.bin`
+> 两路 Normal 模式、或再增加模块/日志缓冲时，会重新触发 `RAM usage too high` 预检（阈值 `COM_RAM_MAX=95%`，超过会阻止解锁）。
 
-## 烧录
+## 已知限制
 
-```bash
-# 首次: bootloader + 固件
-STM32_Programmer_CLI -c port=usb1 -w extras/openbl_f405_bootloader.bin 0x08000000
-STM32_Programmer_CLI -c port=usb1 -w openbl_f4bl_default.bin 0x08010000
-
-# 仅固件 (QGC USB 直刷)
-```
-
-或 SD 卡: 将 `.px4` 复制到 SD 卡根目录，bootloader 自动刷写。
+- **不含 DShot/BDShot**：本版本只输出 PWM/OneShot；DShot 的定时器 DMA 与 USART3/UART4/USART6 RX DMA 冲突，且 Flash 余量不足。需要 DShot 时应单独构建裁剪版。
+- **不含 FW/VTOL**：固定翼、垂直起降机型及对应模块未编入。
+- **无 MS5611**：板上气压计为 BMP280/SPL06；不支持外部 MS5611。
+- **无光流/测距/空速驱动**：`SENSORS_VEHICLE_OPTICAL_FLOW`、`SENSORS_VEHICLE_AIRSPEED` 未启用，EKF2 对应辅助特性也关闭。
+- **SPI Flash 日志芯片（PC13）未使用**：PX4 日志与参数均使用 microSD。
+- **Flash 余量 2.4 KB**：继续增加模块前需要先裁剪（例如去掉 OSD/蜂鸣器/部分磁力计驱动或进一步精简机型白名单）。
+- 本版本已完成编译与静态核验（模块符号、串口脚本、参数元数据、机型白名单），**实机飞行验证尚未进行**。

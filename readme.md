@@ -15,8 +15,11 @@ INAV firmware also supports microSD blackbox logging (SPI2, FAT32; the default b
 
 ## 固件下载 / Firmware downloads
 
-编译好的固件不存放在 git 仓库中，全部作为 Release 附件发布，克隆本仓库只包含源码。
-Compiled firmware is not stored in git; every build is published as a release asset, so cloning this repository fetches sources only.
+**PX4 当前固件包（主程序 + bootloader + 烧录说明）直接存放在仓库中**：[`firmware固件/built已编译固件/px4-f4bl/`](firmware固件/built已编译固件/px4-f4bl/)，包含 `openbl_f4bl_default.bin/.hex/.px4` 与 `bootloader/openbl_f405_bootloader.bin/.hex`，烧录步骤见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
+The current PX4 package (**application + bootloader + flashing instructions**) ships in this repository: [`firmware固件/built已编译固件/px4-f4bl/`](firmware固件/built已编译固件/px4-f4bl/), with `openbl_f4bl_default.bin/.hex/.px4` and `bootloader/openbl_f405_bootloader.bin/.hex`; see [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md) for flashing steps.
+
+历史版本（APM/BF/INAV/旧 PX4）仍以 Release 附件形式发布：
+Historical versions (APM/BF/INAV/older PX4) remain available as release assets:
 
 - GitHub：<https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases>
 - Gitee：<https://gitee.com/zhangyangyangyou/OpenblF405RGT6/releases>
@@ -26,13 +29,13 @@ Compiled firmware is not stored in git; every build is published as a release as
 | `apm-4.7.0` | ArduPilot 4.7.0，标准版与 bdshot 版两套（Copter / Plane / Sub / AntennaTracker、bootloader） |
 | `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex / target hex |
 | `inav-9.0.1` | INAV 9.0.1 目标 hex / target hex |
-| `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader |
+| `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序（当前构建含 bootloader，见仓库 `built已编译固件/px4-f4bl/`）<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader (the current build including the bootloader ships in `built已编译固件/px4-f4bl/`) |
 
 各版本的烧录说明与校验清单见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
 Per-version flash notes and checksums: [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
 
-请注意，此飞控的PX4功能由于F405芯片组的flash空间问题进行了阉割，导致此飞控的PX4功能仅可用于探索性研究。bootloader与APM共用
-Please note that the PX4 functionality of this flight control using the F405 chip group's flash space has been阉ced, so this flight control's PX4 functionality is only suitable for exploratory research.The bootloader and APM share the same firmware.
+请注意，此飞控的 PX4 固件受 960 KB 应用分区限制：已编入 EKF2、完整多旋翼控制栈、6 路串口（全部 RX DMA）、12 路 PWM、OSD、蜂鸣器，参数与日志存放在 microSD 卡；不含固定翼/垂直起降（FW/VTOL）机型与 DShot/BDShot 驱动。bootloader 与 APM 共用。
+Please note that the PX4 firmware of this flight controller is limited by the 960 KB application partition: it includes EKF2, the full multicopter control stack, 6 serial ports (all with RX DMA), 12 PWM outputs, OSD and the Beeper, with parameters and logs stored on the microSD card; fixed-wing/VTOL airframes and DShot/BDShot are not included. The bootloader is shared with APM.
 
 请注意，使用APM固件时，如果不使用sbus接收机想要释放uart2号串口用于接elrs接收机或者数传链路设备时，
 需要修改参数表BRD_ALT_CONFIG 引脚功能复用值为1（默认为0）来禁用sbus和释放uart为通用模式。

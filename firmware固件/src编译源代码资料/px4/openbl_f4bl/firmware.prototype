@@ -7,7 +7,7 @@
     "summary": "PX4/OpenblF405RGT6",
     "version": "0.1",
     "image_size": 0,
-    "image_maxsize": 1007616,
+    "image_maxsize": 983040,
     "git_identity": "",
     "board_revision": 0
 }

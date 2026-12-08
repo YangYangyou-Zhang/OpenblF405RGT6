@@ -77,10 +77,6 @@
 #include <px4_platform_common/init.h>
 #include <px4_platform/board_dma_alloc.h>
 
-# if defined(FLASH_BASED_PARAMS)
-#  include <parameters/flashparams/flashfs.h>
-#endif
-
 /****************************************************************************
  * Pre-Processor Definitions
  ****************************************************************************/
@@ -168,8 +164,6 @@ stm32_boardinitialize(void)
 	stm32_configgpio(GPIO_ADC1_IN15);	/* BATT_CURRENT_SENS PC5 */
 	stm32_configgpio(GPIO_ADC1_IN8);	/* RSSI_ADC_PIN PB0 */
 	stm32_configgpio(GPIO_ADC1_IN10);	/* PRESSURE_SENS PC0 */
-
-	stm32_configgpio(GPIO_PPM_IN);
 
 	/* configure SPI all interfaces GPIO */
 
@@ -264,22 +258,6 @@ __EXPORT int board_app_initialize(uintptr_t arg)
 	}
 
 	up_udelay(20);
-
-#if defined(FLASH_BASED_PARAMS)
-	static sector_descriptor_t params_sector_map[] = {
-		{1, 16 * 1024, 0x08004000},
-		{0, 0, 0},
-	};
-
-	/* Initialize the flashfs layer to use heap allocated memory */
-	result = parameter_flashfs_init(params_sector_map, NULL, 0);
-
-	if (result != OK) {
-		syslog(LOG_ERR, "[boot] FAILED to init params in FLASH %d\n", result);
-		led_on(LED_GREEN);
-	}
-
-#endif
 
 	/* Configure the HW based on the manifest */
 
