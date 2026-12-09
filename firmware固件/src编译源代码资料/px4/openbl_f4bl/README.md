@@ -138,7 +138,7 @@ arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf 
 | 文件 | 大小 | 说明 |
 |------|------|------|
 | `openbl_f4bl_default.bin` | 980,688 B | 原始固件（写入 `0x08010000`） |
-| `openbl_f4bl_default.px4` | 934,637 B | PX4 固件包（QGC 烧录） |
+| `openbl_f4bl_default.px4` | 934,529 B | PX4 固件包（QGC 烧录） |
 | `openbl_f4bl_default.hex` | — | Intel HEX（可选） |
 
 `firmware.prototype` 中 `image_maxsize` 为 983,040，超出时链接器与打包步骤都会报错。
@@ -195,19 +195,31 @@ STM32_Programmer_CLI -c port=usb1 -w openbl_f4bl_default.bin 0x08010000
 
 ## 双 MAVLink 链路与内存预算（2026-12 实板验证）
 
-F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 约 174 KB）。在"四轴机型 + SD 参数 + 两路 MAVLink"场景下实测：
+F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 174,336 B）。2026-12-09 最终固件实测：
 
-- 两路都用 **Normal** 模式：free 仅约 1 KB，参数子系统被内存饿死（参数读写无响应、重启命令失效）。
-- 两路都用 **minimal** 模式并配合以下裁剪后可用：预检 RAM 告警消失，参数/校准/任务协议正常。
+| 配置 | 空闲 RAM | 余量 | 95% 预检 | 日志 |
+|---|---:|---:|---|---|
+| 双链路 minimal + logger | 99.3–99.7% | 0.5–1.2 KB | ❌ Fail（阻止解锁） | ✅ |
+| 双链路 minimal + `SDLOG_BACKEND=0` | **91.7%** | ~14.5 KB | ✅ 通过 | ❌ |
+| 单链路 + logger（预计） | ~95% | 边缘 | 需实测 | ✅ |
+
+- **logger 启动成本约 13 KB**：rcS 的 `rc.logging` 执行 `logger start` 时，logger 订阅全部 uORB 主题（`new LoggerSubscription[...]`）并分配任务栈，约 13 KB。对比：双链路无 logger 91.7%，有 logger 99.3%。
+- 早前“双链路 minimal 低于 95%”是**测量时机错误**：`/fs/microsd/etc/extras.txt` 在 rcS 中位于 `rc.logging` 之前（extras 会阻塞 rcS），自检快照是在 logger 启动前采的；logger 启动后即到 99%。任务数可作判据：logger 未启动 20 个任务，运行 22 个（logger 占 2 个）。
+- `COM_RAM_MAX` 默认 95%。双链路 + logger 会触发 `Preflight Fail: RAM usage too high`（阻止解锁）；free ~1 KB 时 logger 的 4 KB 写缓冲、传感器校准、MAVFTP、shell 都会失败。
+- 推荐（双链路）：`SDLOG_BACKEND=0` → 91.7%，预检通过，校准/FTP/shell 可用，但没有日志。
+- 推荐（要日志）：只留一路 MAVLink（如飞行用 TELEM2 数传：`SYS_USB_AUTO=0`），logger 保持启动；预计 ~95%，需实测。
+- 不推荐 `COM_RAM_MAX=100` 绕过检查：能解锁，但只剩 ~1 KB，logger 缓冲和校准仍会失败。
+- 本板 `MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN`（246）不响应；需要重启的参数改动只能断电重启。
 
 关键配置：
 
 | 参数 | 值 | 说明 |
 |---|---|---|
-| `MAV_0_CONFIG` | `0` | 关闭 TELEM1 的 MAVLink 实例，腾出约 14 KB |
+| `MAV_0_CONFIG` | `0` | 关闭 TELEM1 的 MAVLink 实例 |
 | `MAV_1_CONFIG` / `MAV_1_MODE` | `102` / `7` | TELEM2 第二路，minimal 流集 |
 | `USB_MAV_MODE` | `7` | USB 链路也用 minimal |
 | `SYS_USB_AUTO` | `2` | USB MAVLink 自动启动 |
+| `SDLOG_BACKEND` | `0` | 双链路方案：不启动 logger（无日志）；要日志时用 `1` 并只留单链路 |
 
 配套的内存裁剪（已包含在本构建中）：
 
@@ -217,10 +229,6 @@ F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 约 174 KB）。在"四轴机型
 - NuttX：6 路 UART TX 300→128 B、RX 300→256 B；CDCACM RX/TX 600/2000→400/1200 B
 - 去掉 `BOARD_ENABLE_LOG_HISTORY`（4.1 KB）与 `CONFIG_FS_PROCFS_MAX_TASKS` 128→32（约 2.3 KB）
 - `CONFIG_SYSTEMCMDS_HIST` 未编入
-
-> **注意：双 MAVLink 链路会导致内存占用过大，无法校准传感器。** 两路同时开启后堆余量很低，加速度计/陀螺仪/罗盘校准、MAVFTP 传输、全参数表下载都可能因分配不到内存而失败。校准前先临时把 `MAV_1_CONFIG` 设为 0 并重启，校准完成后再设回 102 重启。
-
-> 两路 Normal 模式、或再增加模块/日志缓冲时，会重新触发 `RAM usage too high` 预检（阈值 `COM_RAM_MAX=95%`，超过会阻止解锁）。
 
 ## 已知限制
 

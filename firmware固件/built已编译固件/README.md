@@ -70,35 +70,36 @@ Recommended initial parameters (QGC or MAVLink), matching the tested dual-link c
 | Parameter | Value | Meaning |
 |---|---|---|
 | `SYS_AUTOSTART` | `4001` | Quad-X airframe |
-| `MAV_0_CONFIG` | `0` | Disable the TELEM1 MAVLink instance (frees ~14 KB) |
+| `MAV_0_CONFIG` | `0` | Disable the TELEM1 MAVLink instance |
 | `MAV_1_CONFIG` | `102` | Second MAVLink instance on TELEM2 (`/dev/ttyS2`) |
 | `MAV_1_MODE` | `7` | minimal stream set for the UART link |
 | `USB_MAV_MODE` | `7` | minimal stream set for the USB link |
 | `SYS_USB_AUTO` | `2` | USB MAVLink autostart |
+| `SDLOG_BACKEND` | `0` | Skip the logger for the dual-link setup (frees ~13 KB; no logs). Use `1` when logging with a single link |
 | `RC_INPUT_PROTO` | `6` (optional) | Force CRSF on the RC UART; default `-1` auto-scans |
 
 Notes / 注意：
 
 - After a **full-chip flash**, the first boot performs a parameter-version migration and the airframe/board defaults may appear not applied. Reboot once — the second boot applies them.
   **整片烧录后的第一次启动**会走参数版本迁移，机型/板级默认值看起来没生效；重启一次即可。
-- The F405 has 128 KB SRAM + 64 KB CCM (≈ 174 KB heap). This build reduces MAVLink thread stacks, serial buffers and the logger buffer, and runs both MAVLink links in minimal mode so that airframe + 2 links + logging fit. `RAM usage too high` preflight warnings indicate a configuration change that costs too much memory.
-  F405 只有 128 KB SRAM + 64 KB CCM（约 174 KB 堆）。本构建缩小了 MAVLink 线程栈、串口缓冲和日志缓冲，并让两路 MAVLink 都跑 minimal 模式，才能同时容纳机型 + 双链路 + 日志。
+- The F405 has 128 KB SRAM + 64 KB CCM (≈ 174 KB heap). Measured on the final build: **two minimal MAVLink links + logger = 99.3–99.7 % RAM**, only ~0.5–1.2 KB free, which trips the `COM_RAM_MAX` (default 95 %) preflight check and blocks arming. The logger alone costs ≈ 13 KB at startup. With `SDLOG_BACKEND=0` (logger not started) the same dual-link setup is **91.7 %** with ~14.5 KB free and the check passes — but there are no logs. A single MAVLink link + logger is expected around the 95 % line and must be verified.
+  F405 只有 128 KB SRAM + 64 KB CCM（约 174 KB 堆）。最终固件实测：**双 MAVLink minimal + logger = 99.3–99.7%**，仅剩 ~0.5–1.2 KB，会触发 `COM_RAM_MAX`（默认 95%）预检并阻止解锁；logger 启动时订阅全部主题，约吃 **13 KB**。设 `SDLOG_BACKEND=0`（不启动 logger）后同样的双链路为 **91.7%**、约 14.5 KB 余量，预检通过——但没有日志。单链路 + logger 预计在 95% 边缘，需要实测。
 - TELEM2 default baud is `SER_TEL2_BAUD=921600`; set it to match your telemetry radio (e.g. 57600).
   TELEM2 默认波特率 `SER_TEL2_BAUD=921600`，接数传电台时按电台实际波特率修改。
 
 ## Known issues / 已知问题
 
-- **Dual MAVLink links leave very little free heap.** With both links enabled (USB + UART, both in `minimal` mode) the F405 heap is close to full. Sensor calibration (accelerometer / gyroscope / compass) may then fail: the calibration code cannot allocate memory, and the procedure appears unresponsive or aborts. The same applies to MAVFTP file transfers and full parameter downloads (`ENOMEM`).
-  **双 MAVLink 链路会导致内存占用过大，无法校准传感器。** 两路同时开启（USB + UART，均 minimal）时 F405 堆余量很低，加速度计/陀螺仪/罗盘校准可能因分配不到内存而失败（表现为校准无响应或中断）；MAVFTP 文件传输、全参数表下载也可能报 `ENOMEM`。
+- **Dual MAVLink links + logger exceed the RAM check.** With both links (USB + UART, both `minimal`) and the logger running, the heap sits at 99.3–99.7 %; the CPU/RAM preflight check (`COM_RAM_MAX`, default 95 %) reports `Preflight Fail: RAM usage too high` and blocks arming. At that level the logger's 4 KB write buffer, sensor calibration, MAVFTP transfers and the MAVLink shell also fail to allocate.
+  **双 MAVLink + logger 会超过 RAM 预检。** 两路（USB + UART，均 minimal）加 logger 时堆占用 99.3–99.7%，`COM_RAM_MAX`（默认 95%）会报 `Preflight Fail: RAM usage too high` 并阻止解锁；此时 logger 的 4 KB 写缓冲、传感器校准、MAVFTP、MAVLink shell 也会分配失败。
 
-  **Workaround / 规避方法**: temporarily disable the second link before calibrating, then re-enable it afterwards.
-  校准前先临时关闭第二路 MAVLink，校准完成后再恢复：
+  **Recommended / 推荐**: keep both links and set `SDLOG_BACKEND=0` (the logger is not started at all). Measured: 91.7 % RAM, ~14.5 KB free, preflight passes, calibration/FTP/shell work — at the cost of no logs.
+  保留双链路并设 `SDLOG_BACKEND=0`（完全不启动 logger）：实测 91.7%、约 14.5 KB 余量，预检通过，校准/FTP/shell 可用；代价是没有日志。
 
-  ```
-  MAV_1_CONFIG = 0     # disable the UART MAVLink instance, reboot
-  ... calibrate sensors in QGC ...
-  MAV_1_CONFIG = 102   # restore the UART link on TELEM2, reboot
-  ```
+  **Alternative / 备选**: keep the logger and use only one MAVLink link (e.g. telemetry radio on TELEM2 with `SYS_USB_AUTO=0`). This is expected to be around the 95 % line — verify after boot. Setting `COM_RAM_MAX=100` bypasses the check but is **not recommended**: with ~1 KB free the logger buffer and calibration still fail.
+  保留 logger、只用一路 MAVLink（例如 TELEM2 数传 + `SYS_USB_AUTO=0`），预计在 95% 边缘，需要实测；把 `COM_RAM_MAX` 设为 100 可以绕过检查但**不推荐**：只剩 ~1 KB 时 logger 缓冲和校准仍会失败。
+
+  Note: `MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN` (246) does not work on this board; parameter changes that require a reboot need a power cycle.
+  注意：本板不响应 `MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN`（246），需要重启的参数改动只能靠断电重启。
 
 - After a full-chip flash the first boot performs a parameter-version migration; airframe/board defaults may look unapplied — reboot once.
   整片烧录后的第一次启动会走参数迁移，机型/板级默认值看起来没生效——重启一次即可。
