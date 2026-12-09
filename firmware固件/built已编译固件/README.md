@@ -7,21 +7,24 @@ Current PX4 firmware for OpenblF405RGT6, with the shared bootloader, ready-to-fl
 
 | File | Size (B) | Address | Purpose / 用途 |
 |---|---:|---|---|
-| `px4-f4bl/openbl_f4bl_default.bin` | 980,688 | `0x08010000` | PX4 application, raw binary (DFU / STM32CubeProgrammer) |
-| `px4-f4bl/openbl_f4bl_default.hex` | 2,758,487 | `0x08010000` | Same application as Intel HEX |
-| `px4-f4bl/openbl_f4bl_default.px4` | 934,529 | — | QGroundControl package (application only; bootloader required) |
+| `px4-f4bl/openbl_f4bl_default.bin` | 982,728 | `0x08010000` | PX4 application, raw binary (DFU / STM32CubeProgrammer) |
+| `px4-f4bl/openbl_f4bl_default.hex` | 2,764,231 | `0x08010000` | Same application as Intel HEX |
+| `px4-f4bl/openbl_f4bl_default.px4` | 937,941 | — | QGroundControl package (application only; bootloader required) |
 | `px4-f4bl/bootloader/openbl_f405_bootloader.bin` | 32,772 | `0x08000000` | ArduPilot/PX4-compatible bootloader (board id 18880) |
 | `px4-f4bl/bootloader/openbl_f405_bootloader.hex` | 92,232 | `0x08000000` | Same bootloader as Intel HEX |
 
 SHA-256:
 
 ```
-d602a0c7677d8cece395490e7bd9318a7cd7d8207b76b20c6209a108b1bd2658  px4-f4bl/openbl_f4bl_default.bin
-894e0d690e2e42ae6f9487e200c026b670c484c213446d1dbc118025f6015041  px4-f4bl/openbl_f4bl_default.hex
-26272fbf0f63c68e8f03c7ecac8acad8f1420b29b85fc2f9f3e4957d7d1630a1  px4-f4bl/openbl_f4bl_default.px4
+3c02a05efdb4375d9029250a389641b936800ed9f820651b46bd214fec7ae623  px4-f4bl/openbl_f4bl_default.bin
+278e2a58351889ddbdec84fd6cb39e6407821c92113e6909095d2c3dac74cef7  px4-f4bl/openbl_f4bl_default.hex
+d914d0cc9291fb16f7b5bba1188b865c054137efc87b9de9d4717615733c4710  px4-f4bl/openbl_f4bl_default.px4
 b58e2395c75cda69a7200fe7f56bb36d4c5505ff44269aebcdf2cbe0be1a86be  px4-f4bl/bootloader/openbl_f405_bootloader.bin
 32988cccdb90698c2f94df43ebcbb04cf9f6e3851a804ce847197eb062114e40  px4-f4bl/bootloader/openbl_f405_bootloader.hex
 ```
+
+Build notes (2026-12-09): this build embeds the PX4 component metadata (`/etc/extras/component_general.json.xz`, `/etc/extras/actuators.json.xz`), so QGC's **Actuators** page (motor geometry and output mapping) works on this custom board, which has no metadata on PX4's S3 server. To free the flash for it, the airframe whitelist is now `4001, 6001, 7001, 8001, 9001` (4014/5001/14001 removed).
+构建说明（2026-12-09）：本固件把 PX4 组件元数据（`/etc/extras/component_general.json.xz`、`/etc/extras/actuators.json.xz`）打进了 ROMFS，因此 QGC 的 **执行器** 页（电机几何与输出映射）在这块自定义板上可用（PX4 的 S3 上没有本板的元数据）。为腾出 Flash，机型白名单改为 `4001, 6001, 7001, 8001, 9001`（去掉 4014/5001/14001）。
 
 ## Flash layout / 闪存布局
 
@@ -29,7 +32,7 @@ b58e2395c75cda69a7200fe7f56bb36d4c5505ff44269aebcdf2cbe0be1a86be  px4-f4bl/bootl
 |---|---|---|---|
 | Bootloader | `0x08000000` | 64 KB (image 32,772 B) | Shared with ArduPilot, board id 18880, magic `OPENBLF405` |
 | APM parameter sector | `0x08004000` | 16 KB | Reserved by the bootloader; **not used by PX4** (parameters live on the SD card) |
-| PX4 application | `0x08010000` | 960 KB = 983,040 B | Current build 980,688 B (99.76 %) |
+| PX4 application | `0x08010000` | 960 KB = 983,040 B | Current build 982,728 B (99.97 %) |
 
 ## Flashing / 烧录
 
@@ -104,6 +107,9 @@ Notes / 注意：
 - After a full-chip flash the first boot performs a parameter-version migration; airframe/board defaults may look unapplied — reboot once.
   整片烧录后的第一次启动会走参数迁移，机型/板级默认值看起来没生效——重启一次即可。
 
+- **`param set-default` is broken in this port.** The airframe and board defaults in the startup scripts do not take effect, and running `param set-default` at runtime can hard-fault/reset the flight controller. Set parameters as **user values** (QGC parameter editor / MAVLink `PARAM_SET`, or the SD `/params` file). The shipped SD parameters already include the quad-X geometry and `PWM_MAIN_FUNC1..4`.
+  **本移植固件的 `param set-default` 有问题。** 启动脚本里的机型/板级默认值不会生效，运行中执行 `param set-default` 还可能导致硬故障/复位。请把参数作为**用户值**设置（QGC 参数编辑器 / MAVLink `PARAM_SET`，或 SD 卡 `/params` 文件）。随附的 SD 参数已包含四轴 X 几何和 `PWM_MAIN_FUNC1..4`。
+
 ## Release history / 历史发行版
 
 Older releases remain available as release assets:
@@ -114,7 +120,7 @@ Older releases remain available as release assets:
 | [`apm-4.7.0`](https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases/tag/apm-4.7.0) | ArduPilot 4.7.0, two builds (`OpenblF405RGT6.4.7.0`, `OpenblF405RGT6-bdshot.4.7.0`) with `.apj` / `.bin` / `_with_bl.hex` and `AP_Bootloader` | Mission Planner / QGC: `.apj`; whole chip: `_with_bl.hex`; DFU: `.bin` |
 | [`betaflight-4.5.3`](https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases/tag/betaflight-4.5.3) | Betaflight 4.5.3 target hex | Betaflight Configurator, DFU mode |
 | [`inav-9.0.1`](https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases/tag/inav-9.0.1) | INAV 9.0.1 target hex | INAV Configurator, DFU mode |
-| [`px4-f4bl`](https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases/tag/px4-f4bl) | PX4 v1.17.0-alpha1 application (older build) | QGC with the shared bootloader |
+| [`px4-f4bl`](https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases/tag/px4-f4bl) | PX4 v1.17.0-alpha1 application (current build, 2026-12-09, with actuator metadata) | QGC with the shared bootloader |
 | [`apm-4.7.0`](https://gitee.com/zhangyangyangyou/OpenblF405RGT6/releases/tag/apm-4.7.0) | Gitee mirror / Gitee 镜像 | |
 
 Each release also carries `SHA256SUMS`; verify a download with `sha256sum -c SHA256SUMS`.

@@ -1,0 +1,17 @@
+diff --git a/cmake/kconfig.cmake b/cmake/kconfig.cmake
+index e483ee6..c4a7a1b 100644
+--- a/cmake/kconfig.cmake
++++ b/cmake/kconfig.cmake
+@@ -276,6 +276,12 @@ if(EXISTS ${BOARD_DEFCONFIG})
+ 			actuators_json
+ 			)
+ 	endif()
++	# Custom board (constrained flash): embed the actuators metadata so QGC can build
++	# the Actuators page even though this board has no metadata on PX4's S3 server.
++	if(CONSTRAINED_FLASH)
++		list(APPEND romfs_extra_files ${PX4_BINARY_DIR}/actuators.json.xz)
++		list(APPEND romfs_extra_dependencies actuators_json)
++	endif()
+ 	list(APPEND romfs_extra_files ${PX4_BINARY_DIR}/component_general.json.xz)
+ 	list(APPEND romfs_extra_dependencies component_general_json)
+ 	set(config_romfs_extra_files ${romfs_extra_files} CACHE INTERNAL "extra ROMFS files" FORCE)

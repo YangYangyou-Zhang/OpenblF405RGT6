@@ -2,7 +2,7 @@
 
 基于 PX4-Autopilot v1.17.0-alpha1，适配 OpenblF405RGT6（F405 飞控）的板级移植。
 应用分区 960 KB，已编入多旋翼完整飞行栈（EKF2、姿态/位置/速率控制、Navigator、MAVLink、日志、OSD、蜂鸣器、12 路 PWM、6 路串口）。
-当前构建：**980,688 B / 983,040 B（99.76%），剩余 2,352 B**。
+当前构建：**982,728 B / 983,040 B（99.97%），剩余 312 B**（含 QGC 执行器页所需的 `actuators.json.xz` 组件元数据）。
 
 ## 硬件平台
 
@@ -86,13 +86,12 @@ NuttX 关闭了串口重排序（`CONFIG_STM32_SERIAL_DISABLE_REORDERING=y`）�
 | `SYS_AUTOSTART` | 机型 |
 |-----------------|------|
 | 4001 | 四轴 X |
-| 4014 | S500 四轴 |
-| 5001 | 四轴 + |
 | 6001 | 六轴 X |
 | 7001 | 六轴 + |
 | 8001 | 八轴 X |
 | 9001 | 八轴 + |
-| 14001 | 通用多旋翼（带倾转） |
+
+（为给执行器元数据腾 Flash，去掉了 4014_s500、5001_quad_+、14001_generic_mc_with_tilt；需要时可在 `init/rc.board_airframes` 加回，但 Flash 只剩 312 B。）
 
 固定翼/垂直起降（FW/VTOL）机型与模块未编入：960 KB 应用分区无法同时容纳多旋翼 + EKF2 + FW/VTOL 完整栈。
 
@@ -119,6 +118,13 @@ PX4 框架 `io_timer.c` 需要打补丁，使 TIM1/TIM8 的互补通道（CHxN�
 cp patches/io_timer.c /home/<username>/PX4-Autopilot/platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c
 ```
 
+`cmake/kconfig.cmake` 也需要打补丁：在 `CONSTRAINED_FLASH` 构建下把 `actuators.json.xz` 嵌入 ROMFS，并把 component_general 里的执行器 URI 指向 `mftp://etc/extras/actuators.json.xz`。否则 QGC 会去 PX4 的 S3 找本板元数据（`openbl_f4bl_default` 不存在，且执行器项没有 fallback），“执行器”页不会显示。
+
+```bash
+cd /home/<username>/PX4-Autopilot
+git apply /path/to/patches/kconfig.cmake.patch
+```
+
 ### 3. 编译固件
 
 ```bash
@@ -137,8 +143,8 @@ arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf 
 
 | 文件 | 大小 | 说明 |
 |------|------|------|
-| `openbl_f4bl_default.bin` | 980,688 B | 原始固件（写入 `0x08010000`） |
-| `openbl_f4bl_default.px4` | 934,529 B | PX4 固件包（QGC 烧录） |
+| `openbl_f4bl_default.bin` | 982,728 B | 原始固件（写入 `0x08010000`） |
+| `openbl_f4bl_default.px4` | 937,941 B | PX4 固件包（QGC 烧录） |
 | `openbl_f4bl_default.hex` | — | Intel HEX（可选） |
 
 `firmware.prototype` 中 `image_maxsize` 为 983,040，超出时链接器与打包步骤都会报错。
@@ -185,6 +191,7 @@ STM32_Programmer_CLI -c port=usb1 -w openbl_f4bl_default.bin 0x08010000
 | 文件 | 说明 |
 |------|------|
 | `platforms/nuttx/src/px4/stm/stm32_common/io_pins/io_timer.c` | 添加 TIM1/TIM8 互补通道使能（CCxNE/CCxNP），补丁见 `patches/io_timer.c` |
+| `cmake/kconfig.cmake` | 在 `CONSTRAINED_FLASH` 下把 `actuators.json.xz` 加入 ROMFS 和依赖，使 component_general 的执行器 URI 变为 `mftp://etc/extras/actuators.json.xz`（QGC 执行器页），补丁见 `patches/kconfig.cmake.patch` |
 
 ### NuttX Kconfig 路径修复（编译环境相关）
 
@@ -232,6 +239,7 @@ F405 仅有 128 KB SRAM + 64 KB CCM（堆 arena 174,336 B）。2026-12-09 最终
 
 ## 已知限制
 
+- **`param set-default` 在本移植固件中不生效，且运行中执行可能复位。** 启动脚本里的机型/板级默认值不会应用（`CA_ROTOR_COUNT`、`PWM_MAIN_FUNC*`、`BAT1_V_DIV`、`NAV_ACC_RAD`、`RTL_RETURN_ALT` 等都会停在固件默认）；在 shell 里执行 `param set-default` 还会触发数据总线硬故障（SD 上留有 `param` 任务的 crash dump）。参数请一律用**用户值**设置：QGC 参数页 / MAVLink `PARAM_SET` / SD 卡 `/params`。随附的参数文件已包含四轴 X 几何、`PWM_MAIN_FUNC1..4=101..104` 和 MIN/MAX=1100/1900。
 - **不含 DShot/BDShot**：本版本只输出 PWM/OneShot；DShot 的定时器 DMA 与 USART3/UART4/USART6 RX DMA 冲突，且 Flash 余量不足。需要 DShot 时应单独构建裁剪版。
 - **不含 FW/VTOL**：固定翼、垂直起降机型及对应模块未编入。
 - **无 MS5611**：板上气压计为 BMP280/SPL06；不支持外部 MS5611。
