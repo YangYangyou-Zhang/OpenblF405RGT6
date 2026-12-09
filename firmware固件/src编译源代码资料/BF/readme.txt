@@ -26,3 +26,20 @@ make OpenblF405RGT6 -j32
 
 # Output
 # obj/betaflight_4.5.3_STM32F405_OpenblF405RGT6.hex
+
+# SD card (blackbox)
+# Same requirement as INAV: the card must be FAT32 inside an MBR partition
+# table. A partitionless "super floppy" card is rejected (CLI `sd_info`).
+# Prepare it on a PC (diskpart: clean -> create partition primary ->
+# format fs=fat32 quick; or SD Card Formatter), or use the `msc` CLI command
+# to expose the card as a USB drive and format it on the PC.
+# Insert the card before power-up (no card-detect pin); with the default
+# blackbox settings logging starts when armed.
+
+# IMU orientation (baked into the target)
+# The target corrects the IMU orientation in firmware: config.h sets
+# GYRO_1_ALIGN = CW90_DEG_FLIP for the airframe installation (board upside
+# down, arrow pointing to the left side of the airframe). It is the same
+# effective mapping as INAV's IMU_MPU6500_ALIGN = CW90_DEG_FLIP.
+# Betaflight derives the accelerometer alignment from the gyro alignment.
+# Board alignment (align_board_roll/pitch/yaw) stays 0.

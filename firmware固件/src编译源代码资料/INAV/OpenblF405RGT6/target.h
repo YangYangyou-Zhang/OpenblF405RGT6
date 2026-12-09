@@ -39,12 +39,16 @@
 #define USE_IMU_ICM42605
 #define ICM42605_SPI_BUS        BUS_SPI1
 #define ICM42605_CS_PIN         PA4
-#define IMU_ICM42605_ALIGN      CW0_DEG
+/* CW0 (chip default) composed with the airframe installation:
+ * board upside down, arrow pointing to the left side of the airframe. */
+#define IMU_ICM42605_ALIGN      CW270_DEG_FLIP
 
 #define USE_IMU_MPU6500
 #define MPU6500_SPI_BUS          BUS_SPI1
 #define MPU6500_CS_PIN           PA4
-#define IMU_MPU6500_ALIGN        CW180_DEG
+/* CW180 (chip default) composed with the airframe installation:
+ * board upside down, arrow pointing to the left side of the airframe. */
+#define IMU_MPU6500_ALIGN        CW90_DEG_FLIP
 
 
 

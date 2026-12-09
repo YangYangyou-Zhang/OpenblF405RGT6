@@ -12,11 +12,14 @@ git checkout 9.0.1
 # 2. 放入板级 target
 cp -r OpenblF405RGT6 src/main/target/
 
-# 3. 应用 MAX7456 补丁（必须）
+# 3. 应用板级补丁（必须）
 #    patches/drivers/* -> src/main/drivers/
 #    patches/io/*      -> src/main/io/
-#    作用：RGT6 板上预留了 AT7456E 焊盘但通常未焊接，
-#    原版驱动会死循环卡在 OSD 初始化；补丁探测不到芯片时跳过 OSD。
+#    patches/sensors/* -> src/main/sensors/
+#    - MAX7456：RGT6 板上预留了 AT7456E 焊盘但通常未焊接，
+#      原版驱动会死循环卡在 OSD 初始化；补丁探测不到芯片时跳过 OSD。
+#    - 气压计：BMP280/SPL06 检测增加 0x77 备用地址（SDO 接高时），
+#      原版 INAV 只探 0x76。
 #    详见 patches/README.md。
 
 # 4. 配置并编译（INAV 9.x 是 CMake + Ninja，cmake 要在 build 目录内执行）
@@ -34,5 +37,30 @@ ninja OpenblF405RGT6
 
 # 烧录
 # DFU 或 ST-Link 直接写入 0x08000000，建议先全片擦除。
-# 注意：本板没有板载 flash/SD，无法使用 INAV bootloader；
-#       构建 _bl / _for_bl / _with_bl 会报 "No storage backend available"。
+# 注意：本板没有板载 SPI flash，直接编译普通 target 用 DFU/ST-Link 烧写即可
+#       （本 target 不提供 INAV bootloader 变体）。
+
+# SD 卡（黑匣子）
+# INAV 的 FAT 驱动（asyncfatfs）只挂载 **MBR 分区表内** 的 FAT16/FAT32 卷。
+# 无分区表的“超级软盘”卡（例如 NuttX mkfatfs 或 mkfs.vfat -I 生成）会被拒绝，
+# `sd_info` 显示：
+#     Filesystem: Fatal - no FAT MBR partitions
+# 这是 INAV 的通用行为，不是固件问题。
+#
+# 正确做法（任选其一）：
+#   - 在电脑上建立 MBR 分区表并格式化为 FAT32
+#     （Windows：diskpart -> select disk N -> clean -> create partition primary
+#      -> format fs=fat32 quick；或用 SD Card Formatter）。
+#   - 没有读卡器：把卡插在飞控上，在 INAV CLI 里执行 `msc`，飞控会重启成
+#     U 盘模式；在电脑上把出现的磁盘格式化为 FAT32，然后给飞控断电重启。
+#
+# 验证：CLI `sd_info` 应显示 `Filesystem: Ready`。
+# 无卡检测引脚：必须在**上电前**插卡。INAV 只在启动时初始化一次 SD 卡
+# （blackbox_device 默认为 SDCARD），上电后再插卡不会重新挂载。
+# 日志写在 logs/LOGxxxxx.TXT；`blackbox_arm_control` 默认 0，即解锁后才开始记录。
+
+# IMU 方向（已写入 target）
+# IMU（陀螺仪+加速度计）方向在固件里修正，而不是用运行时的板载安装方向：
+# target.h 中 IMU_MPU6500_ALIGN = CW90_DEG_FLIP、IMU_ICM42605_ALIGN = CW270_DEG_FLIP，
+# 把各芯片的默认方向和机体安装方向（倒装、板子箭头指向机体左侧）合在一起。
+# 整片擦除刷入后无需再手动 set align_board_*；align_board_roll/pitch/yaw 保持 0。

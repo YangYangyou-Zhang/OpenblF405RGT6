@@ -67,6 +67,9 @@ The bootloader must already be present. In QGC: *Vehicle Setup → Firmware → 
 This build stores parameters on a FAT32 microSD card (`/fs/microsd/params`). Without a card, parameters are not persistent and the logger is unavailable.
 本固件把参数存放在 FAT32 microSD 卡上（`/fs/microsd/params`）。不插卡时参数不保存，日志也不可用。
 
+> Format compatibility / 格式兼容性：PX4 的 `mkfatfs` 生成的是**无分区表的超级软盘** FAT32——PX4/APM 能挂载，但 **INAV/Betaflight 不能**（它们的 asyncfatfs 要求卡在 MBR 分区表内）。如果这张卡还要给 INAV/BF 用，请在电脑上做成 **MBR 分区表 + FAT32**（Windows diskpart：`clean` → `create partition primary` → `format fs=fat32 quick`，或 SD Card Formatter）；没有读卡器时可在 INAV/BF 的 CLI 执行 `msc` 后格式化。这样格式化的卡 PX4 也能正常挂载。
+> The NuttX `mkfatfs` used by this PX4 build creates a partitionless "super floppy" FAT32 volume: PX4/APM can mount it, but **INAV/Betaflight cannot** (their asyncfatfs requires an MBR partition table). For a card shared between platforms, format it on a PC as **FAT32 with an MBR partition table** (Windows diskpart: `clean` → `create partition primary` → `format fs=fat32 quick`, or SD Card Formatter); with no card reader, run `msc` in the INAV/BF CLI and format the exposed USB drive. A card formatted this way also mounts fine in PX4.
+
 Recommended initial parameters (QGC or MAVLink), matching the tested dual-link configuration:
 推荐初始参数（QGC 或 MAVLink），对应已验证的双链路配置：
 

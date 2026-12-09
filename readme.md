@@ -3,15 +3,21 @@ icm42605/42688p（mpu6500）加速度计，SPL06（bmp280）气压计，12组PWM
 目前已编译和兼容APM、INAV、BF、px4平台代码迁移工作进行中。
 考虑到市面上大部分F405固件因为flash阉割功能，本飞控APM固件已支持空速管，光流计（包含测距仪），板载计算机外部激光雷达或视觉定位。
 BF固件已加入SPL06气压计驱动，并支持BMP280按0x76/0x77两个地址自动识别；相关补丁见 firmware固件/src编译源代码资料/BF/patches/。
+BF/INAV 固件已把 IMU 安装方向写入 target（BF `GYRO_1_ALIGN = CW90_DEG_FLIP`，INAV `IMU_MPU6500_ALIGN = CW90_DEG_FLIP`），整片擦除刷入后无需再手动设置板载安装方向。
+INAV 固件同样编入 BMP280/SPL06 驱动，支持 0x76/0x77 两个地址自动识别；自动探测顺序中板载 BMP280/SPL06 优先于 MS5611（本板 BMP280 的 SDO 接 3.3V，地址为 0x77）。
 BF固件已启用microSD卡黑匣子（SPI2，FAT32格式，默认黑匣子设备为SD卡；无卡检测引脚，需上电前插卡）。
 INAV固件同样已启用microSD卡黑匣子（SPI2，FAT32，默认黑匣子设备为SD卡）。
+注意：INAV/Betaflight 的 FAT 驱动要求 SD 卡为 **MBR 分区表 + FAT32**，不支持无分区表的“超级软盘”格式（例如 PX4 的 mkfatfs 写出的格式）。请在电脑上建立 MBR 分区并格式化为 FAT32（Windows diskpart 或 SD Card Formatter）；没有读卡器时，可在 INAV/BF 的 CLI 里执行 `msc`，把卡暴露成 U 盘后在电脑上格式化。格式化后 CLI `sd_info` 应显示 `Filesystem: Ready`。这是 INAV/BF 的通用要求，不是本固件的问题。
 It includes a 5v-dcdc (bec), a DJI high-definition image transmission (expandable to 4G data transmission) direct plug-in port, SBUS interface, ELRS receiver interface, and GPS interface,
 ICM42605/42688P (MPU6500) accelerometer, SPL06 (BMP280) barometer, 12 sets of PWM outputs (supporting DSHUT).
 Currently, it has been compiled and is compatible with APM, INAV, BF, PX4 platform.
 Considering that most F405 firmware on the market has been disabled of its flash function, our flight control APM firmware now supports airspeed tubes, optical flow meters (including rangefinders), and external lidar or visual positioning for on-board computers.
 The Betaflight firmware now includes an SPL06 barometer driver and auto-detects BMP280 at both 0x76 and 0x77; see firmware固件/src编译源代码资料/BF/patches/.
+Betaflight and INAV bake the IMU orientation into the target (`GYRO_1_ALIGN` / `IMU_MPU6500_ALIGN = CW90_DEG_FLIP`); no manual board alignment is needed after a full-chip flash.
+INAV also includes the BMP280 and SPL06 drivers and auto-detects both at 0x76/0x77; its autodetect order tries the onboard BMP280/SPL06 before MS5611 (the BMP280 on this board is at 0x77, SDO tied to 3.3 V).
 Betaflight firmware now supports microSD blackbox logging (SPI2, FAT32; the default blackbox device is the SD card; insert the card before power-up as there is no card-detect pin).
 INAV firmware also supports microSD blackbox logging (SPI2, FAT32; the default blackbox device is the SD card).
+Note: INAV/Betaflight's FAT driver requires the card to be **FAT32 inside an MBR partition table**; a partitionless "super floppy" (e.g. what PX4's `mkfatfs` creates) is not accepted. Format the card on a PC with an MBR partition table (Windows diskpart or SD Card Formatter); with no card reader, run `msc` in the INAV/BF CLI to expose the card as a USB drive and format it on the PC. Afterwards `sd_info` in the CLI should report `Filesystem: Ready`. This is standard INAV/BF behaviour, not an issue with this firmware.
 
 ## 固件下载 / Firmware downloads
 
@@ -27,8 +33,8 @@ Historical versions (APM/BF/INAV/older PX4) remain available as release assets:
 | 标签 / Tag | 内容 / Contents |
 |---|---|
 | `apm-4.7.0` | ArduPilot 4.7.0，标准版与 bdshot 版两套（Copter / Plane / Sub / AntennaTracker、bootloader） |
-| `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex / target hex |
-| `inav-9.0.1` | INAV 9.0.1 目标 hex / target hex |
+| `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex（IMU 方向固化）/ target hex with the IMU orientation baked in |
+| `inav-9.0.1` | INAV 9.0.1 目标 hex（IMU 方向固化、气压计识别修复）/ target hex with IMU orientation and barometer detection fixes |
 | `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序（当前构建含 bootloader，见仓库 `built已编译固件/px4-f4bl/`）<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader (the current build including the bootloader ships in `built已编译固件/px4-f4bl/`) |
 
 各版本的烧录说明与校验清单见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。

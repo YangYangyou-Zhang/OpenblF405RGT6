@@ -124,7 +124,10 @@
 #define FLASH_SPI_INSTANCE              SPI2
 
 #define GYRO_1_SPI_INSTANCE             SPI1
-#define GYRO_1_ALIGN                    CW180_DEG_FLIP
+/* IMU orientation baked in: board upside down, arrow pointing to the left
+ * side of the airframe. Same effective mapping as INAV's
+ * IMU_MPU6500_ALIGN = CW90_DEG_FLIP. */
+#define GYRO_1_ALIGN                    CW90_DEG_FLIP
 
 #define SERIALRX_UART                   SERIAL_PORT_USART2
 #define DEFAULT_RX_FEATURE              FEATURE_RX_SERIAL
