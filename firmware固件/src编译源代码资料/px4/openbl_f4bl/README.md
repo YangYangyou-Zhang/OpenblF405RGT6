@@ -151,6 +151,9 @@ arm-none-eabi-objcopy -O ihex build/openbl_f4bl_default/openbl_f4bl_default.elf 
 
 ## 烧录
 
+> 固件与引导程序不存放在本仓库；请从 `px4-f4bl` Release 下载 ZIP 并解压，在解压目录执行以下命令。
+> The firmware and bootloader are not stored in this repository; download and extract the `px4-f4bl` release ZIP and run these commands from the extracted directory.
+
 ```bash
 # 首次 / 整片擦除后：引导程序 + 固件
 STM32_Programmer_CLI -c port=usb1 -w bootloader/openbl_f405_bootloader.bin 0x08000000

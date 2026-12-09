@@ -21,11 +21,8 @@ Note: INAV/Betaflight's FAT driver requires the card to be **FAT32 inside an MBR
 
 ## 固件下载 / Firmware downloads
 
-**PX4 当前固件包（主程序 + bootloader + 烧录说明）直接存放在仓库中**：[`firmware固件/built已编译固件/px4-f4bl/`](firmware固件/built已编译固件/px4-f4bl/)，包含 `openbl_f4bl_default.bin/.hex/.px4` 与 `bootloader/openbl_f405_bootloader.bin/.hex`，烧录步骤见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
-The current PX4 package (**application + bootloader + flashing instructions**) ships in this repository: [`firmware固件/built已编译固件/px4-f4bl/`](firmware固件/built已编译固件/px4-f4bl/), with `openbl_f4bl_default.bin/.hex/.px4` and `bootloader/openbl_f405_bootloader.bin/.hex`; see [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md) for flashing steps.
-
-历史版本（APM/BF/INAV/旧 PX4）仍以 Release 附件形式发布：
-Historical versions (APM/BF/INAV/older PX4) remain available as release assets:
+所有已编译固件（APM / BF / INAV / PX4）均以 GitHub 与 Gitee 的 Release 附件形式发布；仓库只保留源码、板级定义、补丁与文档，不保存固件二进制。
+All compiled firmware (APM / BF / INAV / PX4) is distributed as GitHub and Gitee release assets; the repository keeps source, board definitions, patches and documentation only — no firmware binaries.
 
 - GitHub：<https://github.com/YangYangyou-Zhang/OpenblF405RGT6/releases>
 - Gitee：<https://gitee.com/zhangyangyangyou/OpenblF405RGT6/releases>
@@ -35,10 +32,10 @@ Historical versions (APM/BF/INAV/older PX4) remain available as release assets:
 | `apm-4.7.0` | ArduPilot 4.7.0，标准版与 bdshot 版两套（Copter / Plane / Sub / AntennaTracker、bootloader） |
 | `betaflight-4.5.3` | Betaflight 4.5.3 目标 hex（IMU 方向固化）/ target hex with the IMU orientation baked in |
 | `inav-9.0.1` | INAV 9.0.1 目标 hex（IMU 方向固化、气压计识别修复）/ target hex with IMU orientation and barometer detection fixes |
-| `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序（当前构建含 bootloader，见仓库 `built已编译固件/px4-f4bl/`）<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader (the current build including the bootloader ships in `built已编译固件/px4-f4bl/`) |
+| `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序（Release 包含应用与 bootloader）<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader (the release includes the application and bootloader) |
 
-各版本的烧录说明与校验清单见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
-Per-version flash notes and checksums: [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
+各版本的烧录说明与校验清单见各 Release 内的 README；汇总入口见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
+Per-version flash notes and checksums are in each release README; the index is in [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
 
 请注意，此飞控的 PX4 固件受 960 KB 应用分区限制：已编入 EKF2、完整多旋翼控制栈、6 路串口（全部 RX DMA）、12 路 PWM、OSD、蜂鸣器，参数与日志存放在 microSD 卡；不含固定翼/垂直起降（FW/VTOL）机型与 DShot/BDShot 驱动。bootloader 与 APM 共用。
 Please note that the PX4 firmware of this flight controller is limited by the 960 KB application partition: it includes EKF2, the full multicopter control stack, 6 serial ports (all with RX DMA), 12 PWM outputs, OSD and the Beeper, with parameters and logs stored on the microSD card; fixed-wing/VTOL airframes and DShot/BDShot are not included. The bootloader is shared with APM.

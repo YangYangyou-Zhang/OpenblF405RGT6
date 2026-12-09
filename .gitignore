@@ -1,15 +1,9 @@
-
-# Prebuilt firmware binaries are published as GitHub/Gitee Releases, not stored in git
+# Compiled firmware binaries are published as GitHub/Gitee Releases, not stored in git
 firmware固件/built已编译固件/**/*.bin
 firmware固件/built已编译固件/**/*.hex
 firmware固件/built已编译固件/**/*.elf
 firmware固件/built已编译固件/**/*.apj
 firmware固件/built已编译固件/**/*.px4
 firmware固件/built已编译固件/**/*.uf2
-
-# Current PX4 package ships in git (application + bootloader); other binaries stay out
-!firmware固件/built已编译固件/px4-f4bl/openbl_f4bl_default.bin
-!firmware固件/built已编译固件/px4-f4bl/openbl_f4bl_default.hex
-!firmware固件/built已编译固件/px4-f4bl/openbl_f4bl_default.px4
-!firmware固件/built已编译固件/px4-f4bl/bootloader/openbl_f405_bootloader.bin
-!firmware固件/built已编译固件/px4-f4bl/bootloader/openbl_f405_bootloader.hex
+firmware固件/src编译源代码资料/px4/openbl_f4bl/bootloader/*.bin
+firmware固件/src编译源代码资料/px4/openbl_f4bl/bootloader/*.hex
