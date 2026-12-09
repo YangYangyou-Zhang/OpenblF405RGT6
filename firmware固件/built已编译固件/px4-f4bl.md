@@ -66,11 +66,11 @@ STM32_Programmer_CLI.exe -c port=USB1 -w openbl_f4bl_default.bin          0x0801
 > Always power-cycle after flashing: the STM32 DFU path can leave the USB stack in a state where MAVLink transmits but does not receive.
 > 烧录后务必断电重启：否则可能出现 MAVLink 只发不收的状态。
 
-### Method B — QGroundControl (application only)
-### 方式 B — QGroundControl（仅更新应用）
+### Method B — Bootloader via INAV/Betaflight Configurator + application via QGroundControl
+### 方式 B — INAV/Betaflight 地面站更新 bootloader + QGroundControl 更新应用
 
-The bootloader must already be present. In QGC: *Vehicle Setup → Firmware → Custom firmware file* and select `openbl_f4bl_default.px4`, then reconnect.
-需要板内已有 bootloader。在 QGC：*载具设置 → 固件 → 自定义固件文件*，选择 `openbl_f4bl_default.px4`，完成后重新连接。
+Flash the bootloader hex with the INAV or Betaflight Configurator (*Firmware Flasher*, full chip erase), then write the application with QGC: *Vehicle Setup → Firmware → Custom firmware file* and select `openbl_f4bl_default.px4`, then reconnect. (If the bootloader is already present, the QGC step can be used alone.)
+先用 INAV 或 Betaflight Configurator 的 Firmware Flasher 烧录 bootloader hex（整片擦除），然后用 QGC 写入应用：*载具设置 → 固件 → 自定义固件文件*，选择 `openbl_f4bl_default.px4`，完成后重新连接。（如果板内已有 bootloader，可只用 QGC 更新应用。）
 
 ## SD card and parameters / SD 卡与参数
 
