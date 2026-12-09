@@ -34,8 +34,8 @@ All compiled firmware (APM / BF / INAV / PX4) is distributed as GitHub and Gitee
 | `inav-9.0.1` | INAV 9.0.1 目标 hex（IMU 方向固化、气压计识别修复）/ target hex with IMU orientation and barometer detection fixes |
 | `px4-f4bl` | PX4 v1.17.0-alpha1 应用，使用与 ArduPilot 共用的引导程序（Release 包含应用与 bootloader）<br>PX4 v1.17.0-alpha1 application using the shared ArduPilot bootloader (the release includes the application and bootloader) |
 
-各版本的烧录说明与校验清单见各 Release 内的 README；汇总入口见 [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md)。
-Per-version flash notes and checksums are in each release README; the index is in [`firmware固件/built已编译固件/README.md`](firmware固件/built已编译固件/README.md).
+各版本的说明（描述、烧录方法、注意事项）见 [`firmware固件/built已编译固件/`](firmware固件/built已编译固件/) 下的各版本 md（也随 Release 发布）。
+Per-version notes (description, flash method, precautions) are in the per-version md files under [`firmware固件/built已编译固件/`](firmware固件/built已编译固件/) (also included in the releases).
 
 请注意，此飞控的 PX4 固件受 960 KB 应用分区限制：已编入 EKF2、完整多旋翼控制栈、6 路串口（全部 RX DMA）、12 路 PWM、OSD、蜂鸣器，参数与日志存放在 microSD 卡；不含固定翼/垂直起降（FW/VTOL）机型与 DShot/BDShot 驱动。bootloader 与 APM 共用。
 Please note that the PX4 firmware of this flight controller is limited by the 960 KB application partition: it includes EKF2, the full multicopter control stack, 6 serial ports (all with RX DMA), 12 PWM outputs, OSD and the Beeper, with parameters and logs stored on the microSD card; fixed-wing/VTOL airframes and DShot/BDShot are not included. The bootloader is shared with APM.
