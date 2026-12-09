@@ -37,6 +37,9 @@ All compiled firmware (APM / BF / INAV / PX4) is distributed as GitHub and Gitee
 各版本的说明（描述、烧录方法、注意事项）见 [`firmware固件/built已编译固件/`](firmware固件/built已编译固件/) 下的各版本 md（也随 Release 发布）。
 Per-version notes (description, flash method, precautions) are in the per-version md files under [`firmware固件/built已编译固件/`](firmware固件/built已编译固件/) (also included in the releases).
 
+单一 `.hex` 整片镜像可直接用 INAV/Betaflight Configurator 的 Firmware Flasher 烧录；需要指定地址的 `.bin` 用 STM32CubeProgrammer；PX4 先烧 bootloader，再用 QGroundControl 烧 `.px4`。
+A single whole-chip `.hex` can be flashed directly with the INAV/Betaflight Configurator; `.bin` files with explicit addresses need STM32CubeProgrammer; for PX4, flash the bootloader first, then use QGroundControl.
+
 请注意，此飞控的 PX4 固件受 960 KB 应用分区限制：已编入 EKF2、完整多旋翼控制栈、6 路串口（全部 RX DMA）、12 路 PWM、OSD、蜂鸣器，参数与日志存放在 microSD 卡；不含固定翼/垂直起降（FW/VTOL）机型与 DShot/BDShot 驱动。bootloader 与 APM 共用。
 Please note that the PX4 firmware of this flight controller is limited by the 960 KB application partition: it includes EKF2, the full multicopter control stack, 6 serial ports (all with RX DMA), 12 PWM outputs, OSD and the Beeper, with parameters and logs stored on the microSD card; fixed-wing/VTOL airframes and DShot/BDShot are not included. The bootloader is shared with APM.
 

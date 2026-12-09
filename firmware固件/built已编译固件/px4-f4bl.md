@@ -43,6 +43,9 @@ Build notes (2026-12-09): this build embeds the PX4 component metadata (`/etc/ex
 
 ## Flashing / 烧录
 
+> PX4 需要先烧录 bootloader：`bootloader/openbl_f405_bootloader.hex` 可用 INAV/Betaflight Configurator 直接烧录，或用 STM32CubeProgrammer 把 `bootloader/openbl_f405_bootloader.bin` 写到 `0x08000000`；bootloader 就位后再用 QGroundControl 烧录 `openbl_f4bl_default.px4`。
+> PX4 requires the bootloader first: flash `bootloader/openbl_f405_bootloader.hex` directly with the INAV/Betaflight Configurator, or write `bootloader/openbl_f405_bootloader.bin` to `0x08000000` with STM32CubeProgrammer; once the bootloader is in place, use QGroundControl to flash `openbl_f4bl_default.px4`.
+
 ### Method A — STM32CubeProgrammer over DFU (full chip, recommended)
 ### 方式 A — STM32CubeProgrammer + DFU（整片烧录，推荐）
 

@@ -23,6 +23,9 @@ Two builds: `OpenblF405RGT6.4.7.0` (standard) and `OpenblF405RGT6-bdshot.4.7.0` 
 
 ## Flash / 烧录
 
+> APM 的合并 hex（`bin/*_with_bl.hex`、`多旋翼固件4.7.0*.hex` 等）是单一整片镜像，可直接用 INAV/Betaflight Configurator 的 Firmware Flasher 烧录，无需指定地址；只有 `bin/AP_Bootloader.bin` 这类需要地址的 bin 才用 STM32CubeProgrammer。
+> APM's combined hex files (`bin/*_with_bl.hex`, `多旋翼固件4.7.0*.hex`, etc.) are single whole-chip images and can be flashed directly with the INAV/Betaflight Configurator firmware flasher without specifying addresses; only `.bin` files that need an address (e.g. `bin/AP_Bootloader.bin`) require STM32CubeProgrammer.
+
 1. **Application only** — Mission Planner / QGroundControl: *Install Firmware → Custom .apj*.
 2. **Whole chip** — STM32CubeProgrammer via DFU (hold BOOT0 while plugging USB) or ST-Link:
    ```bash

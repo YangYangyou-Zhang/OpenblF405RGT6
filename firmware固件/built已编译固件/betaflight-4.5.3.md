@@ -31,6 +31,9 @@ Build notes (2026-12-09) / 构建说明（2026-12-09）：
 
 ## Flash / 烧录
 
+> 本固件是单一整片 hex，可直接用 INAV/Betaflight Configurator 的 Firmware Flasher 烧录（整片擦除），无需手动指定地址。
+> This is a single whole-chip hex and can be flashed directly with the INAV/Betaflight Configurator firmware flasher (full chip erase) — no manual addresses.
+
 - **Betaflight Configurator / INAV Configurator**: *Firmware Flasher* → load the `.hex` → DFU mode (hold BOOT0 while plugging USB) → flash with "full chip erase".
 - **STM32CubeProgrammer** (DFU / ST-Link):
   ```bash
